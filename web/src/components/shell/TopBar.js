@@ -18,7 +18,7 @@ export const NAV = [
 function NavLinks({ onNavigate, vertical = false }) {
   const pathname = usePathname() || "/";
   return (
-    <nav className={vertical ? "flex flex-col" : "hidden md:flex items-stretch gap-1 h-full"} aria-label="Main">
+    <nav className={vertical ? "flex flex-col" : "hidden lg:flex items-stretch gap-1 h-full"} aria-label="Main">
       {NAV.map((item) => {
         const active = item.match(pathname);
         return (
@@ -30,7 +30,7 @@ function NavLinks({ onNavigate, vertical = false }) {
             className={
               vertical
                 ? `px-1 py-3 border-b border-rule text-[17px] ${active ? "text-signal font-medium" : "text-ink"}`
-                : `relative flex items-center px-3 text-[14.5px] transition-colors ${
+                : `relative flex items-center whitespace-nowrap px-3 text-[14.5px] transition-colors ${
                     active ? "text-ink font-medium" : "text-ink-2 hover:text-ink"
                   }`
             }
@@ -46,12 +46,12 @@ function NavLinks({ onNavigate, vertical = false }) {
 
 function NavFallback({ vertical }) {
   return (
-    <nav className={vertical ? "flex flex-col" : "hidden md:flex items-stretch gap-1 h-full"} aria-label="Main">
+    <nav className={vertical ? "flex flex-col" : "hidden lg:flex items-stretch gap-1 h-full"} aria-label="Main">
       {NAV.map((item) => (
         <Link
           key={item.href}
           href={item.href}
-          className={vertical ? "px-1 py-3 border-b border-rule text-[17px]" : "flex items-center px-3 text-[14.5px] text-ink-2"}
+          className={vertical ? "px-1 py-3 border-b border-rule text-[17px]" : "flex items-center whitespace-nowrap px-3 text-[14.5px] text-ink-2"}
         >
           {item.label}
         </Link>
@@ -101,7 +101,7 @@ function AccountMenu() {
   if (!email) {
     return (
       <div className="flex items-center gap-1.5">
-        <Link href="/login" className="hidden sm:inline-flex h-9 items-center px-3 text-[14px] text-ink-2 hover:text-ink">
+        <Link href="/login" className="hidden sm:inline-flex h-9 items-center whitespace-nowrap px-3 text-[14px] text-ink-2 hover:text-ink">
           Sign in
         </Link>
         <Link
@@ -180,7 +180,7 @@ export default function TopBar() {
           <AccountMenu />
           <button
             type="button"
-            className="md:hidden grid place-items-center size-9 rounded-control hover:bg-sunken"
+            className="lg:hidden grid place-items-center size-9 rounded-control hover:bg-sunken"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
@@ -190,7 +190,7 @@ export default function TopBar() {
         </div>
       </div>
       {mobileOpen && (
-        <div className="md:hidden border-t border-rule bg-paper px-5 pb-4">
+        <div className="lg:hidden border-t border-rule bg-paper px-5 pb-4">
           <Suspense fallback={<NavFallback vertical />}>
             <NavLinks vertical onNavigate={() => setMobileOpen(false)} />
           </Suspense>
