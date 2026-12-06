@@ -1,0 +1,236 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Design tokens: light ---------- */
+:root {
+  --paper: #f7f5f0;
+  --card: #ffffff;
+  --sunken: #efece5;
+  --rule: #e6e1d6;
+  --rule-strong: #d3ccbd;
+  --ink: #15161a;
+  --ink-2: #4d4f57;
+  --ink-3: #868892;
+  --signal: #e5531a;
+  --signal-hover: #c94512;
+  --signal-soft: #fde6da;
+  --on-ink: #f7f5f0;
+  --night: #12151b;
+  --night-2: #1b1f27;
+
+  /* Transit lines: each category rides its own colour */
+  --l-red: #e5484d;
+  --l-blue: #2f6fde;
+  --l-green: #22995e;
+  --l-amber: #e89412;
+  --l-teal: #0f9c8f;
+  --l-plum: #c23f8f;
+  --l-red-soft: #fde8e8;
+  --l-blue-soft: #e4edfc;
+  --l-green-soft: #def3e7;
+  --l-amber-soft: #fdf0d8;
+  --l-teal-soft: #d9f3ef;
+  --l-plum-soft: #f9e3f0;
+  --l-amber-ink: #9a5b00;
+
+  --danger: #c8261f;
+  --danger-soft: #fce4e2;
+
+  --shadow-card: 0 1px 2px rgb(16 18 24 / 0.05), 0 8px 24px -12px rgb(16 18 24 / 0.14);
+  --shadow-lift: 0 2px 4px rgb(16 18 24 / 0.05), 0 18px 36px -16px rgb(16 18 24 / 0.26);
+
+  color-scheme: light;
+}
+
+/* ---------- dark ---------- */
+.dark {
+  --paper: #0d0f13;
+  --card: #161920;
+  --sunken: #1d2129;
+  --rule: #262b35;
+  --rule-strong: #373d4a;
+  --ink: #f1efe9;
+  --ink-2: #aab0bb;
+  --ink-3: #737a88;
+  --signal: #ff6a35;
+  --signal-hover: #ff8457;
+  --signal-soft: #3a1d12;
+  --on-ink: #0d0f13;
+  --night: #151920;
+  --night-2: #1d222b;
+
+  --l-red: #ff6369;
+  --l-blue: #6b9bff;
+  --l-green: #3ec383;
+  --l-amber: #ffb340;
+  --l-teal: #2fc7b8;
+  --l-plum: #ec6cba;
+  --l-red-soft: #3a1719;
+  --l-blue-soft: #16233f;
+  --l-green-soft: #12301f;
+  --l-amber-soft: #36260b;
+  --l-teal-soft: #0f2f2c;
+  --l-plum-soft: #351530;
+  --l-amber-ink: #ffb340;
+
+  --danger: #ff7a72;
+  --danger-soft: #3b1a17;
+
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.02) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.04) inset, 0 18px 40px -16px rgb(0 0 0 / 0.8);
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-sunken: var(--sunken);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-signal: var(--signal);
+  --color-signal-hover: var(--signal-hover);
+  --color-signal-soft: var(--signal-soft);
+  --color-on-ink: var(--on-ink);
+  --color-night: var(--night);
+  --color-night-2: var(--night-2);
+
+  --color-red: var(--l-red);
+  --color-blue: var(--l-blue);
+  --color-green: var(--l-green);
+  --color-amber: var(--l-amber);
+  --color-teal: var(--l-teal);
+  --color-plum: var(--l-plum);
+  --color-red-soft: var(--l-red-soft);
+  --color-blue-soft: var(--l-blue-soft);
+  --color-green-soft: var(--l-green-soft);
+  --color-amber-soft: var(--l-amber-soft);
+  --color-teal-soft: var(--l-teal-soft);
+  --color-plum-soft: var(--l-plum-soft);
+  /* difficulty lines (old names kept) */
+  --color-ochre: var(--l-amber-ink);
+  --color-navy: var(--l-blue);
+  --color-ochre-soft: var(--l-amber-soft);
+  --color-navy-soft: var(--l-blue-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
+
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --radius-control: 8px;
+  --radius-card: 14px;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--signal-soft);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+/* Small uppercase mono label used across the app */
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+@utility title-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+}
+
+/* AI notes rendered from markdown */
+.prose-notes {
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.prose-notes h1,
+.prose-notes h2,
+.prose-notes h3,
+.prose-notes h4 {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.prose-notes h1 { font-size: 24px; margin: 1.6em 0 0.5em; }
+.prose-notes h2 { font-size: 20px; margin: 1.6em 0 0.5em; padding-bottom: 0.3em; border-bottom: 1px solid var(--rule); }
+.prose-notes h3 { font-size: 17px; margin: 1.4em 0 0.4em; }
+.prose-notes h4 { font-size: 15px; margin: 1.2em 0 0.4em; }
+.prose-notes > :first-child { margin-top: 0; }
+.prose-notes p { margin: 0 0 0.9em; }
+.prose-notes ul,
+.prose-notes ol { margin: 0 0 1em; padding-left: 1.3em; }
+.prose-notes ul { list-style: square; }
+.prose-notes ol { list-style: decimal; }
+.prose-notes li { margin: 0.3em 0; }
+.prose-notes li::marker { color: var(--ink-3); }
+.prose-notes strong { color: var(--ink); font-weight: 600; }
+.prose-notes a { color: var(--signal); text-decoration: underline; text-underline-offset: 3px; }
+.prose-notes code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--sunken);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  color: var(--ink);
+}
+.prose-notes pre {
+  background: var(--sunken);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  margin: 0 0 1em;
+}
+.prose-notes pre code { background: none; padding: 0; font-size: 13px; }
+.prose-notes blockquote {
+  border-left: 3px solid var(--signal);
+  padding-left: 14px;
+  margin: 0 0 1em;
+  color: var(--ink-2);
+}
+.prose-notes table { width: 100%; border-collapse: collapse; margin: 0 0 1em; font-size: 14px; }
+.prose-notes th,
+.prose-notes td { border-bottom: 1px solid var(--rule); padding: 6px 8px; text-align: left; }
+.prose-notes hr { border: 0; border-top: 1px solid var(--rule); margin: 1.5em 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
