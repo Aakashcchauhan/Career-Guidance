@@ -4,7 +4,7 @@
 > depth: every category is its own coloured "line" (amber, blue, plum, red, teal, green),
 > course icons use real brand colours, cards have soft shadows and lift on hover, and the
 > home page opens with a dark hero holding a multi-colour transit map. Tokens live in
-> `web/src/app/globals.css`; the v1 hex tables below are kept for history.
+> `src/app/globals.css`; the v1 hex tables below are kept for history.
 >
 > | Line | Light | Dark | Used for |
 > |---|---|---|---|

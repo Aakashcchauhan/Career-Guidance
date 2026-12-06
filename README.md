@@ -56,10 +56,10 @@ station to get AI study notes, related YouTube tutorials and a topic checklist; 
 and your progress, streak and activity map update on the dashboard. When you're ready, the
 interview section generates realistic questions with model answers to rehearse against.
 
-The application lives in [`web/`](web). It's a Next.js rebuild of the original Vite + React
-app, which is still in the repository root (`src/`, `server/`, `vite.config.js`) for reference
-until the new version is live. In the rebuild, all AI and third-party API calls run on the
-server, so no secret key ships to the browser.
+CareerGuide is a Next.js rebuild of the original Vite + React app (the old code was removed in
+the commit `chore: remove legacy Vite app, move Next.js app to repo root` and is still in the git
+history; its README is kept in [`docs/README-vite-legacy.md`](docs/README-vite-legacy.md)). All AI and third-party API calls
+run on the server, so no secret key ships to the browser.
 
 ## Features
 
@@ -99,11 +99,9 @@ server, so no secret key ships to the browser.
 
 ### Install and run
 
-All commands run from the `web/` folder.
-
 ```bash
 git clone https://github.com/Aakashcchauhan/Career-Guidance.git
-cd Career-Guidance/web
+cd Career-Guidance
 
 npm install
 cp .env.example .env.local      # then fill in the keys (see below)
@@ -120,7 +118,7 @@ npm start
 
 ## Environment variables
 
-Create `web/.env.local` from `.env.example`. `.env*` files are git-ignored (except the example).
+Create `.env.local` from `.env.example`. `.env*` files are git-ignored (except the example).
 
 | Variable | Scope | Required | Purpose |
 |---|---|---|---|
@@ -129,7 +127,7 @@ Create `web/.env.local` from `.env.example`. `.env*` files are git-ignored (exce
 | `YOUTUBE_API_KEY` | Server | For videos | Video search. Needs *YouTube Data API v3* enabled and **no HTTP-referrer restriction** (calls come from the server) |
 | `NEXT_PUBLIC_FIREBASE_API_KEY` | Browser | Yes | Firebase web API key (public by design; protect data with Firebase rules) |
 
-The rest of the Firebase web config lives in `web/src/lib/firebase.js`.
+The rest of the Firebase web config lives in `src/lib/firebase.js`.
 
 ## Available scripts
 
@@ -195,7 +193,7 @@ sequenceDiagram
 ```
 
 **How the line is drawn:** modules are grouped into levels by their prerequisites
-(`buildLevels` in `web/src/components/roadmap/TransitLine.js`). A level with more than one module is shown as an
+(`buildLevels` in `src/components/roadmap/TransitLine.js`). A level with more than one module is shown as an
 *interchange — take in any order*. Each station's colour comes from its difficulty:
 green (Beginner), amber (Intermediate), blue (Advanced).
 
@@ -271,7 +269,7 @@ sequenceDiagram
 ```
 
 Firebase is the single source of truth for who is signed in. Error codes are mapped to short,
-readable messages (`authErrorMessage` in `web/src/lib/firebase.js`).
+readable messages (`authErrorMessage` in `src/lib/firebase.js`).
 
 ### 7. Development workflow
 
@@ -307,18 +305,21 @@ git push -u origin feat/short-description
 - Branches: `feat/…`, `fix/…`, `chore/…`, `docs/…`
 - Commits: [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`)
 - Pages that read the URL (`useParams`, `useSearchParams`) or the current time must sit inside `<Suspense>` — Cache Components fails the build otherwise
-- Anything that calls a paid or keyed API goes in `web/src/app/api/*`, never in a client component
-- Colours come from tokens in `web/src/app/globals.css`; don't hard-code hex values in components (brand logo colours in `CourseIcon.js` are the one exception)
+- Anything that calls a paid or keyed API goes in `src/app/api/*`, never in a client component
+- Colours come from tokens in `src/app/globals.css`; don't hard-code hex values in components (brand logo colours in `CourseIcon.js` are the one exception)
 
 ### 8. Deployment workflow
 
 The app is built for [Vercel](https://vercel.com).
 
-1. Import the GitHub repository in Vercel.
-2. Set **Root Directory** to `web`.
-3. Add the variables from [Environment variables](#environment-variables) for Production and Preview.
-4. In Firebase → Authentication → Settings → **Authorized domains**, add your Vercel domain(s).
-5. Deploy. Every pull request gets a preview URL; merging to `main` deploys production.
+1. Import the GitHub repository in Vercel. Leave **Root Directory** empty and set
+   **Framework Preset** to **Next.js** (build and output settings on their defaults).
+2. Add the variables from [Environment variables](#environment-variables) for Production and Preview.
+3. In Firebase → Authentication → Settings → **Authorized domains**, add your Vercel domain(s).
+4. Deploy. Every pull request gets a preview URL; pushing to the production branch (`master`)
+   deploys production.
+
+The repository keeps `master` (GitHub's default branch) and `main` identical.
 
 ---
 
@@ -350,31 +351,19 @@ Key decisions:
 - **Server-side AI.** Keys stay on the server, responses are validated against a JSON schema and
   normalised before reaching the UI, and errors come back as short, user-facing messages.
 - **Local-first data.** Progress and saved content live in `localStorage` behind a tiny
-  `useSyncExternalStore` store (`web/src/lib/store.js`), so the UI updates instantly and stays in
+  `useSyncExternalStore` store (`src/lib/store.js`), so the UI updates instantly and stays in
   sync across tabs. The trade-off: data is per browser (see [Known limitations](#known-limitations)).
 - **Prerendered shells.** With Cache Components, every page ships a static HTML shell; anything
   that depends on the URL, the user or the clock renders on the client after mount.
 
 ## Project structure
 
-### Repository layout
-
 ```text
 Career-Guidance/
-├── web/                 # ← the Next.js app (this README describes it)
 ├── docs/
-│   ├── DESIGN.md        # design system: palette, type, components
-│   ├── PAGES.md         # reference of every page on the original site
-│   └── README-vite-legacy.md
-├── src/, server/, public/, index.html, vite.config.js
-│                        # legacy Vite + React app, kept until the rebuild ships
-└── README.md
-```
-
-### App layout
-
-```text
-web/
+│   ├── DESIGN.md                      # design system: palette, type, components
+│   ├── PAGES.md                       # reference of every page on the original site
+│   └── README-vite-legacy.md          # README of the old Vite app
 ├── src/
 │   ├── app/
 │   │   ├── api/
@@ -431,7 +420,7 @@ web/
 | `/interview/[category]` | Static (6 paths) | Required to generate | Question bank and practice |
 | `/login`, `/signup` | Static | — | Accepts `?next=/path` |
 
-Legacy redirects (308, in `web/src/proxy.js`): `/Dashboard`, `/Interview`, `/CourseRoadmap[/<course>]`,
+Legacy redirects (308, in `src/proxy.js`): `/Dashboard`, `/Interview`, `/CourseRoadmap[/<course>]`,
 `/interview-questions`, `/auth/login`, `/auth/signup`, `/AuthError`.
 
 ## API reference
@@ -553,7 +542,7 @@ gradients, soft shadows for depth, Fraunces for headlines and Plex Mono for meta
 | *"The AI service isn't configured"* | `GEMINI_API_KEY` missing | Add it to `.env.local` and restart `npm run dev` |
 | Videos tab: *"Couldn't load videos right now"*, log shows `[youtube] 403` | Key is referrer-restricted or the API isn't enabled | Enable *YouTube Data API v3*; set the key's application restriction to *None* or *IP addresses* |
 | Google sign-in popup closes with an error on a deployed site | Domain not authorised in Firebase | Add the domain under Authentication → Settings → Authorized domains |
-| Build fails with *"encountered URL data … outside of Suspense"* | A client component reads `useParams`/`useSearchParams` without a boundary | Wrap it in `<Suspense>` (see `web/src/app/roadmap/[slug]/page.js`) |
+| Build fails with *"encountered URL data … outside of Suspense"* | A client component reads `useParams`/`useSearchParams` without a boundary | Wrap it in `<Suspense>` (see `src/app/roadmap/[slug]/page.js`) |
 | A page keeps redirecting in your browser after editing redirects | Browsers cache 308 redirects | Hard-reload or open in a private window |
 
 ## Known limitations

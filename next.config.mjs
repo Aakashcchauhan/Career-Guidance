@@ -3,7 +3,7 @@ const nextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
-    // The repo root also has a package-lock.json (old Vite app); pin the root here.
+    // Pin the workspace root so Turbopack never picks up a lockfile from a parent folder.
     root: import.meta.dirname,
     rules: {
       "*.css": {
