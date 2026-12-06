@@ -32,10 +32,9 @@ export default function CourseRoadmap() {
     return savedAvailableCourses ? JSON.parse(savedAvailableCourses) : [];
   });
   
-  const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY; 
-  const MODEL_ID = "gemini-2.0-flash";
-  const GENERATE_CONTENT_API = "generateContent";
-  const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_ID}:${GENERATE_CONTENT_API}?key=${GEMINI_API_KEY}`;
+  const GEMINI_API_KEY = import.meta.env.GEMINI_API_KEY;
+  const GEMINI_MODEL = "gemini-3.1-flash-lite-preview";
+  const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta2/models/gemini-3.1-flash-lite-preview:generateText";
   
   // YouTube API configuration
   const YOUTUBE_API_KEY = import.meta.env.VITE_YOUTUBE_API_KEY;
@@ -192,24 +191,29 @@ Return only the JSON with no explanations before or after.`;
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${GEMINI_API_KEY}`,
         },
         body: JSON.stringify({
-          contents: [
+          model: GEMINI_MODEL,
+          messages: [
             {
-              parts: [{ text: prompt }],
+              role: "system",
+              content: "You are a helpful assistant. Return valid JSON only when asked for JSON.",
             },
+            {
+              role: "user",
+              content: prompt,
+            }
           ],
-          generationConfig: {
-            temperature: 1,
-            maxOutputTokens: 2048,
-          },
+          temperature: 1,
+          max_tokens: 1800,
         }),
       });
 
       const data = await response.json();
 
-      if (data.candidates && data.candidates.length > 0) {
-        const aiMessage = data.candidates[0].content.parts[0].text;
+      if (data.choices && data.choices.length > 0) {
+        const aiMessage = data.choices[0].message.content;
         // Extract JSON from the response (in case there's any extra text)
         const jsonMatch = aiMessage.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
@@ -342,24 +346,29 @@ Return only the JSON with no explanations before or after.`;
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${GEMINI_API_KEY}`,
         },
         body: JSON.stringify({
-          contents: [
+          model: GEMINI_MODEL,
+          messages: [
             {
-              parts: [{ text: prompt }],
+              role: "system",
+              content: "You are a helpful career guidance assistant and format content in markdown.",
             },
+            {
+              role: "user",
+              content: prompt,
+            }
           ],
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 2048,
-          },
+          temperature: 0.7,
+          max_tokens: 1800,
         }),
       });
 
       const data = await response.json();
 
-      if (data.candidates && data.candidates.length > 0) {
-        const aiMessage = data.candidates[0].content.parts[0].text;
+      if (data.choices && data.choices.length > 0) {
+        const aiMessage = data.choices[0].message.content;
         setAiEnhancedContent(aiMessage);
       } else if (data.error) {
         setError(data.error.message || "Unknown error occurred");
