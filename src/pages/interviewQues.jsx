@@ -14,9 +14,9 @@ import {
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ThemeContext } from '../context/ThemeContext'; // Import the ThemeContext
 
-const OPENAI_API_KEY = import.meta.env.OPENAI_API_KEY || import.meta.env.GEMINI_API_KEY;
-const OPENAI_MODEL = "gpt-4o-mini";
-const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
+const GEMINI_API_KEY = import.meta.env.GEMINI_API_KEY;
+const GEMINI_MODEL = "gemini-3.1-flash-lite-preview";
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta2/models/gemini-3.1-flash-lite-preview:generateText";
 
 export default function CategoryDetailPage() {
   const location = useLocation();
@@ -74,14 +74,14 @@ Return ONLY a VALID JSON object with this exact format, properly escaped:
   "solution": "// Detailed solution with complete code and explanation\\n\\nfunction solution() {\\n  // Your code here\\n}"
 }`;
 
-      const response = await fetch(OPENAI_URL, {
+      const response = await fetch(GEMINI_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${OPENAI_API_KEY}`
+          Authorization: `Bearer ${GEMINI_API_KEY}`
         },
         body: JSON.stringify({
-          model: OPENAI_MODEL,
+          model: GEMINI_MODEL,
           messages: [
             {
               role: "system",

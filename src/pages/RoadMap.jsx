@@ -32,9 +32,9 @@ export default function CourseRoadmap() {
     return savedAvailableCourses ? JSON.parse(savedAvailableCourses) : [];
   });
   
-  const OPENAI_API_KEY = import.meta.env.OPENAI_API_KEY || import.meta.env.GEMINI_API_KEY;
-  const OPENAI_MODEL = "gpt-4o-mini";
-  const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
+  const GEMINI_API_KEY = import.meta.env.GEMINI_API_KEY;
+  const GEMINI_MODEL = "gemini-3.1-flash-lite-preview";
+  const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta2/models/gemini-3.1-flash-lite-preview:generateText";
   
   // YouTube API configuration
   const YOUTUBE_API_KEY = import.meta.env.VITE_YOUTUBE_API_KEY;
@@ -187,14 +187,14 @@ For prerequisites, use the IDs of modules that must be completed before taking t
 Make sure the structure exactly matches the provided format as it will be parsed programmatically.
 Return only the JSON with no explanations before or after.`;
 
-      const response = await fetch(OPENAI_URL, {
+      const response = await fetch(GEMINI_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${OPENAI_API_KEY}`,
+          Authorization: `Bearer ${GEMINI_API_KEY}`,
         },
         body: JSON.stringify({
-          model: OPENAI_MODEL,
+          model: GEMINI_MODEL,
           messages: [
             {
               role: "system",
@@ -236,7 +236,7 @@ Return only the JSON with no explanations before or after.`;
       } else if (data.error) {
         setError(data.error.message || "Unknown error occurred");
       } else {
-        setError("No response from OpenAI API");
+        setError("No response from Gemini API");
       }
     } catch (error) {
       setError(error.message || "Failed to generate course data");
@@ -342,14 +342,14 @@ Return only the JSON with no explanations before or after.`;
     try {
       const prompt = generatePrompt(module, courseType, topic);
 
-      const response = await fetch(OPENAI_URL, {
+      const response = await fetch(GEMINI_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${OPENAI_API_KEY}`,
+          Authorization: `Bearer ${GEMINI_API_KEY}`,
         },
         body: JSON.stringify({
-          model: OPENAI_MODEL,
+          model: GEMINI_MODEL,
           messages: [
             {
               role: "system",
@@ -373,10 +373,10 @@ Return only the JSON with no explanations before or after.`;
       } else if (data.error) {
         setError(data.error.message || "Unknown error occurred");
       } else {
-        setError("No response from OpenAI API");
+        setError("No response from Gemini API");
       }
     } catch (error) {
-      setError(error.message || "Failed to connect to OpenAI API");
+      setError(error.message || "Failed to connect to Gemini API");
     } finally {
       setIsLoadingAI(false);
     }
