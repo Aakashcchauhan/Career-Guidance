@@ -8,17 +8,22 @@ import {
   signInWithPopup,
   signOut,
 } from "firebase/auth";
-import { getFirebaseAuth, googleProvider } from "@/lib/firebase";
+import { getFirebaseAuth, googleProvider, isFirebaseConfigured, notConfiguredError } from "@/lib/firebase";
 
 const AuthContext = createContext({ user: null, email: null, loading: true });
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Without a Firebase key there's nothing to wait for: everyone is signed out.
+  const [loading, setLoading] = useState(isFirebaseConfigured);
 
   useEffect(() => {
     const auth = getFirebaseAuth();
-    if (!auth) return undefined;
+    if (!auth) {
+      // Key present but init failed: stop waiting so pages don't hang.
+      if (isFirebaseConfigured) queueMicrotask(() => setLoading(false));
+      return undefined;
+    }
     return onAuthStateChanged(auth, (u) => {
       setUser(u);
       setLoading(false);
@@ -26,15 +31,19 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(() => {
-    const auth = () => getFirebaseAuth();
+    const auth = () => {
+      const a = getFirebaseAuth();
+      if (!a) throw notConfiguredError();
+      return a;
+    };
     return {
       user,
       email: user?.email || null,
       loading,
-      signIn: (email, password) => signInWithEmailAndPassword(auth(), email, password),
-      signUp: (email, password) => createUserWithEmailAndPassword(auth(), email, password),
-      signInWithGoogle: () => signInWithPopup(auth(), googleProvider),
-      logout: () => signOut(auth()),
+      signIn: async (email, password) => signInWithEmailAndPassword(auth(), email, password),
+      signUp: async (email, password) => createUserWithEmailAndPassword(auth(), email, password),
+      signInWithGoogle: async () => signInWithPopup(auth(), googleProvider),
+      logout: async () => (getFirebaseAuth() ? signOut(getFirebaseAuth()) : undefined),
     };
   }, [user, loading]);
 

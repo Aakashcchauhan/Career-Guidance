@@ -13,15 +13,30 @@ const firebaseConfig = {
   appId: "1:560136936983:web:10825db0b4b423b7634652",
 };
 
+/** False when the deploy has no Firebase key — sign-in is then disabled instead of crashing the app. */
+export const isFirebaseConfigured = Boolean(firebaseConfig.apiKey);
+
 let authInstance = null;
 
 export function getFirebaseAuth() {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || !isFirebaseConfigured) return null;
   if (!authInstance) {
-    const app = getApps()[0] || initializeApp(firebaseConfig);
-    authInstance = getAuth(app);
+    try {
+      const app = getApps()[0] || initializeApp(firebaseConfig);
+      authInstance = getAuth(app);
+    } catch (err) {
+      console.error("[firebase] could not initialise auth:", err?.code || err);
+      return null;
+    }
   }
   return authInstance;
+}
+
+/** Same shape as a Firebase error so authErrorMessage() can explain it. */
+export function notConfiguredError() {
+  const err = new Error("Firebase is not configured");
+  err.code = "auth/invalid-api-key";
+  return err;
 }
 
 export const googleProvider = new GoogleAuthProvider();
