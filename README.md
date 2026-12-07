@@ -52,7 +52,7 @@ progress tracking, and interview practice with model answers.
 CareerGuide helps learners decide **what to learn, in what order**, and then keeps them moving.
 Pick one of 30 preset courses (or type any skill) and the app asks Gemini to plan a route of
 6–10 modules. Each module is a **station** on a metro line, coloured by difficulty. Open a
-station to get AI study notes, related YouTube tutorials and a topic checklist; mark it complete
+station to get AI study notes, YouTube lectures suggested by Gemini and a topic checklist; mark it complete
 and your progress, streak and activity map update on the dashboard. When you're ready, the
 interview section generates realistic questions with model answers to rehearse against.
 
@@ -67,7 +67,7 @@ run on the server, so no secret key ships to the browser.
 |---|---|
 | **Course index** | 30 preset routes across 5 coloured lines (languages, web and mobile, AI/ML, security, data and cloud), instant search, and "build a roadmap for anything you type". |
 | **Roadmaps** | AI-planned modules with topics, duration, difficulty and prerequisites, rendered as a metro line with interchanges for modules you can take in any order. |
-| **Station board** | Topic checklist, AI notes per module or per topic (markdown), YouTube tutorials in an in-page player, and *Mark station complete*. |
+| **Station board** | Topic checklist, AI notes per module or per topic (markdown), YouTube lectures suggested by Gemini (each with why it's worth watching), and *Mark station complete*. |
 | **Progress dashboard** | Stations done, topics studied, day streak, routes in progress, a 12-week activity grid, per-route segmented progress bars and collectible tickets. |
 | **Interview prep** | 6 categories. Generate questions by topic and difficulty, try first, then reveal the model answer and likely follow-ups. Mark as practised; the bank is saved on the device. |
 | **Accounts** | Firebase email/password and Google sign-in, redirect back to the page you came from. |
@@ -83,7 +83,7 @@ run on the server, so no secret key ships to the browser.
 | Fonts | Fraunces (display), IBM Plex Sans (UI), IBM Plex Mono (labels) via `next/font` |
 | Icons | `lucide-react` for UI, `react-icons/si` for brand logos |
 | AI | Google Gemini through `@google/genai` (server only, JSON-schema responses) |
-| Video | YouTube Data API v3 (server only) |
+| Video | Gemini suggestions, checked against YouTube's public oEmbed endpoint (no YouTube API key) |
 | Auth | Firebase Authentication (email/password and Google) |
 | Markdown | `react-markdown` + `remark-gfm` |
 | Persistence | Browser `localStorage` (progress, saved routes, question bank) |
@@ -94,7 +94,6 @@ run on the server, so no secret key ships to the browser.
 
 - **Node.js 20.9+** and npm
 - A **Gemini API key** — [Google AI Studio](https://aistudio.google.com/apikey)
-- A **YouTube Data API v3 key** — [Google Cloud Console](https://console.cloud.google.com/apis/library/youtube.googleapis.com)
 - A **Firebase project** with Email/Password and Google sign-in enabled
 
 ### Install and run
@@ -122,9 +121,9 @@ Create `.env.local` from `.env.example`. `.env*` files are git-ignored (except t
 
 | Variable | Scope | Required | Purpose |
 |---|---|---|---|
-| `GEMINI_API_KEY` | Server | Yes | Roadmaps, station notes and interview questions |
+| `GEMINI_API_KEY` | Server | Yes | Roadmaps, station notes, interview questions and video suggestions |
 | `GEMINI_MODEL` | Server | No | Model id; defaults to `gemini-flash-latest`. Must support `generateContent` on the `v1beta` API |
-| `YOUTUBE_API_KEY` | Server | For videos | Video search. Needs *YouTube Data API v3* enabled and **no HTTP-referrer restriction** (calls come from the server) |
+| `GEMINI_SEARCH_MODEL` | Server | No | Model used with Google Search for video suggestions; defaults to `gemini-2.5-flash-lite` |
 | `NEXT_PUBLIC_FIREBASE_API_KEY` | Browser | Yes | Firebase web API key (public by design; protect data with Firebase rules) |
 
 The rest of the Firebase web config lives in `src/lib/firebase.js`.
@@ -208,8 +207,10 @@ flowchart TD
     G --> R
     S --> V{Videos tab opened?}
     V -->|yes| Y[GET /api/videos?q=course + topic]
-    Y --> YT[YouTube Data API<br/>filter Shorts, keep 6]
-    YT --> P[Thumbnail list, plays in a modal]
+    Y --> GS[Gemini + Google Search<br/>5 lectures: title, channel, why]
+    GS --> OE{Link real?<br/>YouTube oEmbed}
+    OE -->|yes| P[Thumbnail, plays in a modal]
+    OE -->|no| SR[Opens a YouTube search<br/>for that title + channel]
 ```
 
 Notes and video results are cached in memory for the session, so switching back and forth
@@ -341,7 +342,7 @@ flowchart TB
 
     UI -->|fetch| API
     API -->|GEMINI_API_KEY| GEM[Google Gemini]
-    API -->|YOUTUBE_API_KEY| YT[YouTube Data API]
+    API -->|oEmbed, no key| YT[YouTube]
     UI -->|Firebase SDK| FB[Firebase Auth]
     PX --> PG
 ```
@@ -499,8 +500,11 @@ All endpoints return JSON. Errors are `{ "error": "<message>" }` with status `40
 ```jsonc
 {
   "videos": [
-    { "id": "dQw4w9WgXcQ", "title": "…", "channel": "…", "thumbnail": "https://i.ytimg.com/…", "published": "2025-01-01T00:00:00Z" }
-  ]                                          // up to 6, Shorts filtered out
+    // verified by YouTube oEmbed — plays in the page
+    { "id": "dQw4w9WgXcQ", "title": "…", "channel": "…", "why": "…", "thumbnail": "https://i.ytimg.com/…", "verified": true },
+    // couldn't be verified — opens a YouTube search for it
+    { "id": null, "title": "…", "channel": "…", "why": "…", "searchUrl": "https://www.youtube.com/results?search_query=…", "verified": false }
+  ]                                          // up to 6, cached on the server for 6 hours
 }
 ```
 
@@ -540,7 +544,7 @@ gradients, soft shadows for depth, Fraunces for headlines and Plex Mono for meta
 |---|---|---|
 | Roadmap shows *"The AI service didn't respond"* and the server log has `404 … not found for API version` | `GEMINI_MODEL` isn't available to your key | Use a model your key lists for `generateContent`, or remove the variable to use `gemini-flash-latest` |
 | *"The AI service isn't configured"* | `GEMINI_API_KEY` missing | Add it to `.env.local` and restart `npm run dev` |
-| Videos tab: *"Couldn't load videos right now"*, log shows `[youtube] 403` | Key is referrer-restricted or the API isn't enabled | Enable *YouTube Data API v3*; set the key's application restriction to *None* or *IP addresses* |
+| Video suggestions all open a YouTube search instead of playing in the page | Gemini's links couldn't be verified (models sometimes invent video IDs) | Expected on free keys; give `GEMINI_SEARCH_MODEL` a model with Google Search quota for more direct links |
 | Google sign-in popup closes with an error on a deployed site | Domain not authorised in Firebase | Add the domain under Authentication → Settings → Authorized domains |
 | Build fails with *"encountered URL data … outside of Suspense"* | A client component reads `useParams`/`useSearchParams` without a boundary | Wrap it in `<Suspense>` (see `src/app/roadmap/[slug]/page.js`) |
 | A page keeps redirecting in your browser after editing redirects | Browsers cache 308 redirects | Hard-reload or open in a private window |

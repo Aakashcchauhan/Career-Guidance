@@ -142,7 +142,7 @@ function Videos({ query }) {
       <ul className="space-y-3 animate-pulse" aria-busy="true">
         {[0, 1, 2].map((i) => (
           <li key={i} className="flex gap-3">
-            <div className="w-[148px] aspect-video rounded-control bg-sunken" />
+            <div className="w-[132px] aspect-video rounded-control bg-sunken" />
             <div className="flex-1 space-y-2 pt-1">
               <div className="h-3.5 w-11/12 rounded bg-sunken" />
               <div className="h-3 w-1/2 rounded bg-sunken" />
@@ -156,24 +156,50 @@ function Videos({ query }) {
 
   return (
     <>
+      <p className="mb-1 label-mono">Suggested by Gemini · links open YouTube</p>
       <ul className="divide-y divide-rule">
-        {value.map((v) => (
-          <li key={v.id}>
-            <button type="button" onClick={() => setPlaying(v)} className="group flex w-full gap-3.5 py-3 text-left">
-              <span className="relative w-[148px] shrink-0 overflow-hidden rounded-control bg-sunken aspect-video">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={v.thumbnail} alt="" className="size-full object-cover" loading="lazy" />
+        {value.map((v) => {
+          const inner = (
+            <>
+              <span className="relative grid w-[132px] shrink-0 place-items-center overflow-hidden rounded-control bg-night aspect-video">
+                {v.thumbnail ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={v.thumbnail} alt="" className="size-full object-cover" loading="lazy" />
+                ) : (
+                  <span className="px-2 text-center font-mono text-[11px] leading-tight text-white/70 line-clamp-2">{v.channel || "YouTube"}</span>
+                )}
                 <span className="absolute inset-0 grid place-items-center bg-black/0 group-hover:bg-black/35 transition-colors">
                   <Play size={22} className="text-white opacity-0 group-hover:opacity-100 transition-opacity" fill="currentColor" />
                 </span>
               </span>
               <span className="min-w-0">
                 <span className="block text-[14.5px] font-medium leading-snug line-clamp-2 group-hover:text-signal">{v.title}</span>
-                <span className="mt-1 block font-mono text-[12px] text-ink-3">{v.channel}</span>
+                <span className="mt-1 flex items-center gap-1.5 font-mono text-[12px] text-ink-3">
+                  {v.channel}
+                  {!v.id && (
+                    <span className="inline-flex items-center gap-0.5">
+                      · opens on YouTube <ExternalLink size={11} aria-hidden="true" />
+                    </span>
+                  )}
+                </span>
+                {v.why && <span className="mt-1 block text-[13px] leading-snug text-ink-2 line-clamp-2">{v.why}</span>}
               </span>
-            </button>
-          </li>
-        ))}
+            </>
+          );
+          return (
+            <li key={v.id || v.title}>
+              {v.id ? (
+                <button type="button" onClick={() => setPlaying(v)} className="group flex w-full gap-3.5 py-3 text-left">
+                  {inner}
+                </button>
+              ) : (
+                <a href={v.searchUrl} target="_blank" rel="noopener noreferrer" className="group flex w-full gap-3.5 py-3 text-left">
+                  {inner}
+                </a>
+              )}
+            </li>
+          );
+        })}
       </ul>
       <VideoDialog video={playing} onClose={() => setPlaying(null)} />
     </>

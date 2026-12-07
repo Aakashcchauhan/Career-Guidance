@@ -2,6 +2,8 @@ import "server-only";
 import { GoogleGenAI } from "@google/genai";
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
+// Google Search grounding has a free quota on fewer models; keep it separate.
+export const SEARCH_MODEL = process.env.GEMINI_SEARCH_MODEL || "gemini-2.5-flash-lite";
 
 let client = null;
 function getClient() {
@@ -21,21 +23,33 @@ export class AIError extends Error {
 /**
  * Call Gemini. With `schema`, the model is asked for JSON matching it and the
  * parsed object is returned; otherwise the plain text is returned.
+ * With `search`, Gemini can use Google Search; structured output isn't
+ * available together with tools, so `json: true` parses JSON from the text.
  */
-export async function generate({ prompt, system, schema, temperature = 0.7, maxOutputTokens = 4096 }) {
+export async function generate({
+  prompt,
+  system,
+  schema,
+  json = false,
+  search = false,
+  model,
+  temperature = 0.7,
+  maxOutputTokens = 4096,
+}) {
   const ai = getClient();
   if (!ai) throw new AIError("The AI service isn't configured (GEMINI_API_KEY is missing).", 503);
 
   let response;
   try {
     response = await ai.models.generateContent({
-      model: MODEL,
+      model: model || (search ? SEARCH_MODEL : MODEL),
       contents: prompt,
       config: {
         systemInstruction: system,
         temperature,
         maxOutputTokens,
-        ...(schema ? { responseMimeType: "application/json", responseJsonSchema: schema } : {}),
+        ...(search ? { tools: [{ googleSearch: {} }] } : {}),
+        ...(schema && !search ? { responseMimeType: "application/json", responseJsonSchema: schema } : {}),
       },
     });
   } catch (err) {
@@ -48,12 +62,12 @@ export async function generate({ prompt, system, schema, temperature = 0.7, maxO
 
   const text = response?.text || "";
   if (!text) throw new AIError("The AI returned an empty answer. Try again.");
-  if (!schema) return text;
+  if (!schema && !json) return text;
 
   try {
     return JSON.parse(text);
   } catch {
-    const match = text.match(/\{[\s\S]*\}/);
+    const match = text.match(/\{[\s\S]*\}/) || text.match(/\[[\s\S]*\]/);
     if (match) {
       try {
         return JSON.parse(match[0]);
