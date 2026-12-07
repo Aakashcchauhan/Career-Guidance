@@ -90,7 +90,7 @@ function SignedOut() {
         Sign in and every station you open, topic you study and station you finish gets tracked — with streaks, a
         12-week activity map and tickets to collect.
       </PageHeader>
-      <div className="mx-auto max-w-[1200px] px-5 py-10 flex flex-wrap gap-3">
+      <div className="mx-auto max-w-[1600px] px-5 py-10 flex flex-wrap gap-3">
         <Link href="/login?next=/dashboard" className={btn.ink}>
           Sign in
         </Link>
@@ -110,7 +110,7 @@ export default function Dashboard() {
 
   if (!mounted || loading) {
     return (
-      <div className="mx-auto max-w-[1200px] px-5 py-16 animate-pulse" aria-busy="true">
+      <div className="mx-auto max-w-[1600px] px-5 py-16 animate-pulse" aria-busy="true">
         <div className="h-3 w-32 rounded bg-sunken" />
         <div className="mt-4 h-12 w-1/2 rounded bg-sunken" />
       </div>
@@ -144,7 +144,7 @@ export default function Dashboard() {
     <>
       <PageHeader eyebrow={`Progress · ${email}`} title="Your progress" />
 
-      <div className="mx-auto max-w-[1200px] px-5">
+      <div className="mx-auto max-w-[1600px] px-5">
         <div className="grid grid-cols-2 gap-3 pt-8 md:grid-cols-4">
           <Stat value={totals.completed} label="Stations done" line="green" icon={CheckCircle2} />
           <Stat value={totals.topics} label="Topics studied" line="blue" icon={BookOpen} />

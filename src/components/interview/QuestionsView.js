@@ -5,7 +5,9 @@ import Link from "next/link";
 import { ArrowLeft, Check, ChevronDown, Clock, Eye, Plus, Search, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import Markdown from "@/components/ui/Markdown";
-import { btn, DIFF_STYLES, LINES, Notice, Spinner } from "@/components/ui/primitives";
+import { btn, DIFF_STYLES, LINES, Spinner } from "@/components/ui/primitives";
+import ErrorPanel from "@/components/ui/ErrorPanel";
+import { apiFetch } from "@/lib/api";
 import CourseIcon from "@/components/ui/CourseIcon";
 import { updateJSON, useMounted, useStored } from "@/lib/store";
 
@@ -110,26 +112,24 @@ export default function QuestionsView({ category }) {
   const generate = async () => {
     setState({ loading: true, error: null });
     try {
-      const res = await fetch("/api/questions", {
+      const data = await apiFetch("/api/questions", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        timeoutMs: 75_000,
+        body: {
           category: category.slug,
           topic: topic || undefined,
           difficulty: difficulty === "any" ? undefined : difficulty,
           count: 3,
           avoid: saved.map((q) => q.title),
-        }),
+        },
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Couldn't generate questions. Try again.");
       const stamp = Date.now();
       const fresh = data.questions.map((q, i) => ({ ...q, id: `${stamp}-${i}`, createdAt: new Date(stamp).toISOString() }));
       updateJSON(storageKey, EMPTY, (list) => [...fresh, ...list]);
       setOpenId(fresh[0]?.id || null);
       setState({ loading: false, error: null });
     } catch (err) {
-      setState({ loading: false, error: err.message });
+      setState({ loading: false, error: { message: err.message, code: err.code } });
     }
   };
 
@@ -151,7 +151,7 @@ export default function QuestionsView({ category }) {
       <title>{`${category.title} interview questions · CareerGuide`}</title>
       <section className="border-b border-rule" style={{ background: `color-mix(in srgb, ${LINES[category.line].color} 9%, var(--paper))` }}>
         <div className="h-[5px]" style={{ background: LINES[category.line].color }} aria-hidden="true" />
-        <div className="mx-auto max-w-[1200px] px-5 pt-8 pb-10">
+        <div className="mx-auto max-w-[1600px] px-5 pt-8 pb-10">
           <Link href="/interview" className={`${btn.ghost} -ml-2.5`}>
             <ArrowLeft size={16} /> All categories
           </Link>
@@ -166,7 +166,7 @@ export default function QuestionsView({ category }) {
         </div>
       </section>
 
-      <div className="mx-auto max-w-[1200px] px-5 py-8 grid gap-10 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="mx-auto max-w-[1600px] px-5 py-8 grid gap-10 lg:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="lg:sticky lg:top-20 lg:self-start">
           <p className="label-mono mb-2">Topic</p>
           <ul className="border-t border-rule">
@@ -220,7 +220,13 @@ export default function QuestionsView({ category }) {
             )}
             {state.error && (
               <div className="mt-3">
-                <Notice>{state.error}</Notice>
+                <ErrorPanel
+                  error={state.error}
+                  title={state.error.code ? undefined : "Couldn't generate questions"}
+                  onRetry={generate}
+                  retrying={state.loading}
+                  compact
+                />
               </div>
             )}
           </div>

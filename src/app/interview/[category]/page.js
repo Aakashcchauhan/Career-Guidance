@@ -16,7 +16,7 @@ async function CategoryPage({ params }) {
 
 export default function Page({ params }) {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-[1200px] px-5 py-16" aria-busy="true" />}>
+    <Suspense fallback={<div className="mx-auto max-w-[1600px] px-5 py-16" aria-busy="true" />}>
       <CategoryPage params={params} />
     </Suspense>
   );

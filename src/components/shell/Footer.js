@@ -4,7 +4,7 @@ import { LogoMark } from "./Logo";
 export default function Footer() {
   return (
     <footer className="mt-24 border-t border-rule">
-      <div className="mx-auto max-w-[1200px] px-5 py-10 grid gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div className="mx-auto max-w-[1600px] px-5 py-10 grid gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-2">
             <LogoMark size={20} />
@@ -32,7 +32,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-rule">
-        <div className="mx-auto max-w-[1200px] px-5 py-4 flex flex-wrap justify-between gap-2 label-mono">
+        <div className="mx-auto max-w-[1600px] px-5 py-4 flex flex-wrap justify-between gap-2 label-mono">
           <span>© 2026 CareerGuide</span>
           <span>Roadmaps and questions are AI-generated — double-check before you rely on them</span>
         </div>

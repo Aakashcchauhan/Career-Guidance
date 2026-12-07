@@ -61,7 +61,7 @@ export function Spinner({ size = 16, className = "" }) {
 export function PageHeader({ eyebrow, title, children, aside }) {
   return (
     <div className="border-b border-rule">
-      <div className="mx-auto max-w-[1200px] px-5 pt-12 pb-10 md:pt-16 grid gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+      <div className="mx-auto max-w-[1600px] px-5 pt-12 pb-10 md:pt-16 grid gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
         <div className="max-w-2xl">
           {eyebrow && <p className="label-mono mb-3">{eyebrow}</p>}
           <h1 className="title-display text-[38px] md:text-[52px]">{title}</h1>

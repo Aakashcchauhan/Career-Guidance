@@ -47,7 +47,7 @@ function ContinueStrip() {
     .reverse();
   if (!entries.length) return null;
   return (
-    <div className="mx-auto max-w-[1200px] px-5 pt-10">
+    <div className="mx-auto max-w-[1600px] px-5 pt-10">
       <p className="label-mono mb-3">Your routes on this device</p>
       <div className="flex flex-wrap gap-2">
         {entries.map(([key, r]) => {
@@ -94,7 +94,7 @@ export default function HomeIndex() {
   return (
     <>
       <div className="sticky top-14 z-30 mt-10 border-y border-rule bg-paper/90 backdrop-blur-sm">
-        <form onSubmit={build} className="mx-auto max-w-[1200px] px-5 py-3 flex gap-2" role="search">
+        <form onSubmit={build} className="mx-auto max-w-[1600px] px-5 py-3 flex gap-2" role="search">
           <label className="relative flex-1">
             <span className="sr-only">Search courses or type any skill</span>
             <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden="true" />
@@ -124,7 +124,7 @@ export default function HomeIndex() {
 
       {!q && <ContinueStrip />}
 
-      <div id="lines" className="mx-auto max-w-[1200px] px-5 scroll-mt-32">
+      <div id="lines" className="mx-auto max-w-[1600px] px-5 scroll-mt-32">
         {q && (
           <p className="pt-8 text-[14.5px] text-ink-2">
             {matches ? `${matches} course${matches === 1 ? "" : "s"} match “${query.trim()}”.` : `Nothing in the index matches “${query.trim()}”.`}{" "}

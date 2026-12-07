@@ -168,7 +168,7 @@ export default function TopBar() {
 
   return (
     <header className="sticky top-0 z-40 bg-paper/95 backdrop-saturate-150 border-b border-rule">
-      <div className="mx-auto max-w-[1200px] h-14 px-5 flex items-stretch gap-6">
+      <div className="mx-auto max-w-[1600px] h-14 px-5 flex items-stretch gap-6">
         <div className="flex items-center">
           <Logo />
         </div>

@@ -31,7 +31,7 @@ export default function RoadmapIndex() {
   const saved = Object.entries(roadmaps).filter(([, r]) => r?.modules?.length).reverse();
 
   return (
-    <div className="mx-auto max-w-[1200px] px-5 py-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="mx-auto max-w-[1600px] px-5 py-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div>
         <form
           onSubmit={(e) => {

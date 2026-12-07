@@ -7,7 +7,9 @@ import { ArrowLeft, RefreshCw, Route } from "lucide-react";
 import { resolveCourse } from "@/lib/catalog";
 import { saveRoadmap, statsFor, useProgress, useRoadmaps } from "@/lib/progress";
 import { useMounted } from "@/lib/store";
-import { btn, LineBadge, LINES, Notice, Spinner } from "@/components/ui/primitives";
+import { btn, LineBadge, LINES, Spinner } from "@/components/ui/primitives";
+import ErrorPanel from "@/components/ui/ErrorPanel";
+import { apiFetch } from "@/lib/api";
 import { IconTile } from "@/components/ui/CourseIcon";
 import TransitLine, { buildLevels } from "./TransitLine";
 import StationBoard from "./StationBoard";
@@ -23,13 +25,24 @@ function totalWeeks(modules) {
 }
 
 function LoadingRoute({ name }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
   return (
-    <div className="mx-auto max-w-[1200px] px-5 py-14" aria-busy="true" aria-live="polite">
+    <div className="mx-auto max-w-[1600px] px-5 py-14" aria-busy="true" aria-live="polite">
       <p className="label-mono">Drawing the route</p>
       <h1 className="title-display text-[40px] md:text-[52px] mt-2">{name}</h1>
       <p className="mt-3 flex items-center gap-2 text-ink-2">
         <Spinner /> Planning stations, order and topics. This usually takes 10–20 seconds.
+        <span className="font-mono text-[12px] text-ink-3">{seconds}s</span>
       </p>
+      {seconds >= 25 && (
+        <p className="mt-2 text-[14px] text-ochre">
+          Taking longer than usual — Gemini may be busy. If nothing comes back in about a minute, you&apos;ll see what went wrong.
+        </p>
+      )}
       <ol className="mt-10 relative max-w-md">
         <span className="absolute left-[11px] top-3 bottom-3 w-[4px] bg-rule" aria-hidden="true" />
         {[70, 55, 80, 60, 45].map((w, i) => (
@@ -59,18 +72,15 @@ export default function RoadmapView() {
   const generate = useCallback(async () => {
     setRequest({ key: course.key, loading: true, error: null });
     try {
-      const res = await fetch("/api/roadmap", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ course: course.name }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Couldn't build this roadmap. Try again.");
+      const data = await apiFetch("/api/roadmap", { method: "POST", body: { course: course.name }, timeoutMs: 70_000 });
+      if (!Array.isArray(data?.modules) || !data.modules.length) {
+        throw Object.assign(new Error("The AI answered, but without any stations. Try again."), { code: "empty" });
+      }
       saveRoadmap(course.key, { ...data, slug: course.slug, createdAt: new Date().toISOString() });
       setRequest({ key: course.key, loading: false, error: null });
       setSelection({ key: course.key, moduleId: null, topic: null });
     } catch (err) {
-      setRequest({ key: course.key, loading: false, error: err.message });
+      setRequest({ key: course.key, loading: false, error: { message: err.message, code: err.code } });
     }
   }, [course]);
 
@@ -105,20 +115,12 @@ export default function RoadmapView() {
 
   if (!roadmap) {
     return (
-      <div className="mx-auto max-w-[1200px] px-5 py-14">
+      <div className="mx-auto max-w-[1600px] px-5 py-14">
         <title>{`${course.name} roadmap · CareerGuide`}</title>
         <p className="label-mono">Roadmap</p>
         <h1 className="title-display text-[40px] mt-2">{course.name}</h1>
-        <div className="mt-6 max-w-xl">
-          <Notice
-            action={
-              <button type="button" onClick={generate} className="underline underline-offset-4" disabled={busy}>
-                {busy ? "Trying…" : "Try again"}
-              </button>
-            }
-          >
-            {error}
-          </Notice>
+        <div className="mt-6 max-w-2xl">
+          <ErrorPanel error={error} onRetry={generate} retrying={busy} />
         </div>
         <Link href="/" className={`${btn.ghost} mt-6 -ml-2.5`}>
           <ArrowLeft size={16} /> Back to the course index
@@ -148,7 +150,7 @@ export default function RoadmapView() {
       <title>{`${(roadmap.title || course.name).replace(/\s+roadmap$/i, "")} roadmap · CareerGuide`}</title>
       <section className="border-b border-rule" style={{ background: `color-mix(in srgb, ${(LINES[course.line] || LINES.blue).color} 9%, var(--paper))` }}>
         <div className="h-[5px]" style={{ background: (LINES[course.line] || LINES.blue).color }} aria-hidden="true" />
-        <div className="mx-auto max-w-[1200px] px-5 pt-10 pb-8 md:pt-12">
+        <div className="mx-auto max-w-[1600px] px-5 pt-10 pb-8 md:pt-12">
           <div className="flex items-center gap-3">
             {course.icon ? (
               <IconTile name={course.icon} line={course.line} size={40} iconSize={20} />
@@ -197,13 +199,13 @@ export default function RoadmapView() {
           </div>
           {error && (
             <div className="mt-4">
-              <Notice>{error}</Notice>
+              <ErrorPanel error={error} title="Couldn't redraw this route" onRetry={generate} retrying={busy} compact />
             </div>
           )}
         </div>
       </section>
 
-      <div className="mx-auto max-w-[1200px] px-5 pt-8 grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.3fr)]">
+      <div className="mx-auto max-w-[1600px] px-5 pt-8 grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.3fr)]">
         <div className="lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-2">
           <TransitLine modules={modules} selectedId={selected?.id} isCompleted={isCompleted} onSelect={selectModule} />
         </div>

@@ -29,7 +29,7 @@ export default function InterviewIndex() {
   );
 
   return (
-    <div className="mx-auto max-w-[1200px] px-5 py-10">
+    <div className="mx-auto max-w-[1600px] px-5 py-10">
       <label className="relative block max-w-md mb-8">
         <span className="sr-only">Filter categories</span>
         <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden="true" />

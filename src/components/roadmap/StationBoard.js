@@ -3,18 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, CircleDot, ExternalLink, Play, RotateCcw, X } from "lucide-react";
 import Markdown from "@/components/ui/Markdown";
-import { btn, LEVEL_STYLES, Notice, Spinner } from "@/components/ui/primitives";
+import { btn, LEVEL_STYLES, Spinner } from "@/components/ui/primitives";
+import ErrorPanel from "@/components/ui/ErrorPanel";
+import { apiFetch } from "@/lib/api";
 
 // Results survive navigation within the session.
 const notesCache = new Map();
 const videoCache = new Map();
 
-async function postJSON(url, body) {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Something went wrong. Try again.");
-  return data;
-}
 
 function useRemote(cacheKey, cache, loader) {
   const [state, setState] = useState({});
@@ -29,7 +25,7 @@ function useRemote(cacheKey, cache, loader) {
         if (!cancelled) setState({ key: cacheKey, value });
       })
       .catch((err) => {
-        if (!cancelled) setState({ key: cacheKey, error: err.message });
+        if (!cancelled) setState({ key: cacheKey, error: { message: err.message, code: err.code } });
       });
     return () => {
       cancelled = true;
@@ -47,14 +43,12 @@ function useRemote(cacheKey, cache, loader) {
 function Notes({ courseTitle, module, topic }) {
   const key = `${courseTitle}|${module.id}|${module.title}|${topic || ""}`;
   const { value, error, loading, retry } = useRemote(key, notesCache, () =>
-    postJSON("/api/notes", { course: courseTitle, module, topic }).then((d) => d.markdown)
+    apiFetch("/api/notes", { method: "POST", body: { course: courseTitle, module, topic }, timeoutMs: 60_000 }).then((d) => d.markdown)
   );
 
   if (error) {
     return (
-      <Notice action={<button type="button" onClick={retry} className="underline underline-offset-4">Try again</button>}>
-        {error}
-      </Notice>
+      <ErrorPanel error={error} title={error.code ? undefined : "Couldn't write these notes"} onRetry={retry} compact />
     );
   }
   if (loading) {
@@ -124,17 +118,13 @@ function VideoDialog({ video, onClose }) {
 function Videos({ query }) {
   const [playing, setPlaying] = useState(null);
   const { value, error, loading, retry } = useRemote(query, videoCache, async () => {
-    const res = await fetch(`/api/videos?q=${encodeURIComponent(query)}`);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || "Couldn't load videos right now.");
+    const data = await apiFetch(`/api/videos?q=${encodeURIComponent(query)}`, { timeoutMs: 60_000 });
     return data.videos || [];
   });
 
   if (error) {
     return (
-      <Notice action={<button type="button" onClick={retry} className="underline underline-offset-4">Try again</button>}>
-        {error}
-      </Notice>
+      <ErrorPanel error={error} title={error.code ? undefined : "Couldn't load video suggestions"} onRetry={retry} compact />
     );
   }
   if (loading) {

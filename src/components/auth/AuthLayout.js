@@ -10,7 +10,7 @@ const STOPS = [
 
 export default function AuthLayout({ mode }) {
   return (
-    <div className="mx-auto max-w-[1200px] px-5 py-10 md:py-16 grid gap-12 md:grid-cols-2 md:items-center">
+    <div className="mx-auto max-w-[1600px] px-5 py-10 md:py-16 grid gap-12 md:grid-cols-2 md:items-center">
       <div className="hidden md:block border-r border-rule pr-12">
         <p className="title-display text-[44px] leading-[1.08]">
           Every career is a route.

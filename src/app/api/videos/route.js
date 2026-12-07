@@ -82,7 +82,8 @@ Reply with only a JSON object, no other text:
     } catch (err) {
       // Search quota used up or unsupported: fall back to plain suggestions.
       // Unverifiable links are filtered by oEmbed below.
-      if (!(err instanceof AIError) || err.status === 503) throw err;
+      const searchOnly = ["quota", "quota_daily", "rate_limit", "permission", "model_not_found", "bad_request"];
+      if (!(err instanceof AIError) || !searchOnly.includes(err.code)) throw err;
       raw = await ask(false);
     }
 

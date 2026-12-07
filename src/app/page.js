@@ -14,7 +14,7 @@ const STEPS = [
 export default function HomePage() {
   return (
     <>
-      <section className="mx-auto max-w-[1240px] px-3 sm:px-5 pt-4 sm:pt-6">
+      <section className="mx-auto max-w-[1640px] px-3 sm:px-5 pt-4 sm:pt-6">
         <div className="relative overflow-hidden rounded-[22px] bg-night text-[#f1efe9] ring-1 ring-white/5">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-center">
             <div className="px-6 pt-10 pb-4 sm:px-10 lg:py-16">
@@ -48,7 +48,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1240px] px-3 sm:px-5 pt-4">
+      <section className="mx-auto max-w-[1640px] px-3 sm:px-5 pt-4">
         <ol className="grid gap-3 md:grid-cols-3" aria-label="How it works">
           {STEPS.map((s) => (
             <li key={s.n} className="flex gap-4 rounded-card border border-rule bg-card p-5 shadow-card">
