@@ -7,6 +7,7 @@ import { ArrowRight, Trash2 } from "lucide-react";
 import { courseFromKey, slugify } from "@/lib/catalog";
 import { removeRoadmap, statsFor, useProgress, useRoadmaps } from "@/lib/progress";
 import { btn, input } from "@/components/ui/primitives";
+import ModelPicker from "@/components/ui/ModelPicker";
 import { useMounted } from "@/lib/store";
 
 const IDEAS = ["SQL for analysts", "Kubernetes", "UI/UX design", "Android with Kotlin", "Data structures", "Prompt engineering"];
@@ -65,6 +66,7 @@ export default function RoadmapIndex() {
               {error}
             </p>
           )}
+          <ModelPicker className="mt-3" id="model-picker-build" />
         </form>
         <p className="label-mono mt-8 mb-3">Or try one of these</p>
         <div className="flex flex-wrap gap-2">

@@ -54,10 +54,13 @@ function searchUrl(text) {
 }
 
 export async function GET(request) {
-  const q = clean(new URL(request.url).searchParams.get("q"), 160);
+  const params = new URL(request.url).searchParams;
+  const q = clean(params.get("q"), 160);
+  const model = params.get("model") || "auto";
   if (!q) return Response.json({ error: "Missing search query." }, { status: 400 });
 
-  const hit = cache.get(q.toLowerCase());
+  const cacheKey = `${model}|${q.toLowerCase()}`;
+  const hit = cache.get(cacheKey);
   if (hit && Date.now() - hit.at < TTL) return Response.json({ videos: hit.videos });
 
   try {
@@ -72,6 +75,7 @@ Prefer well-known educators and official channels, clear explanations, and recen
 Reply with only a JSON object, no other text:
 {"videos":[{"url":"https://www.youtube.com/watch?v=...","title":"...","channel":"...","why":"one short sentence on why it's worth watching"}]}`,
         search,
+        model,
         json: true,
         temperature: 0.3,
       });
@@ -129,7 +133,7 @@ Reply with only a JSON object, no other text:
       videos.push({ id: null, title: `Search YouTube for “${q}”`, channel: "", why: "", searchUrl: searchUrl(q), verified: false });
     }
 
-    cache.set(q.toLowerCase(), { at: Date.now(), videos });
+    cache.set(cacheKey, { at: Date.now(), videos });
     return Response.json({ videos });
   } catch (err) {
     return errorResponse(err);

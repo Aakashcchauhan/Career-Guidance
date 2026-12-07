@@ -70,6 +70,7 @@ run on the server, so no secret key ships to the browser.
 | **Station board** | Topic checklist, AI notes per module or per topic (markdown), YouTube lectures suggested by Gemini (each with why it's worth watching), and *Mark station complete*. |
 | **Progress dashboard** | Stations done, topics studied, day streak, routes in progress, a 12-week activity grid, per-route segmented progress bars and collectible tickets. |
 | **Interview prep** | 6 categories. Generate questions by topic and difficulty, try first, then reveal the model answer and likely follow-ups. Mark as practised; the bank is saved on the device. |
+| **Model choice** | Pick any Gemini model your key supports, or Auto, which falls back to another model when one is busy. The choice is remembered on the device. |
 | **Accounts** | Firebase email/password and Google sign-in, redirect back to the page you came from. |
 | **Theme** | Light and dark mode, no flash on load, respects the system preference. |
 | **Compatibility** | Progress saved by the old site carries over; old URLs (`/Dashboard`, `/CourseRoadmap/...`, `/auth/login`) redirect to the new ones. |
@@ -122,7 +123,7 @@ Create `.env.local` from `.env.example`. `.env*` files are git-ignored (except t
 | Variable | Scope | Required | Purpose |
 |---|---|---|---|
 | `GEMINI_API_KEY` | Server | Yes | Roadmaps, station notes, interview questions and video suggestions |
-| `GEMINI_MODEL` | Server | No | Model id; defaults to `gemini-flash-latest`. Must support `generateContent` on the `v1beta` API |
+| `GEMINI_MODEL` | Server | No | Model tried first when the learner picks **Auto**; then `gemini-2.5-flash-lite`, `gemini-flash-lite-latest`, `gemini-3-flash-preview` |
 | `GEMINI_SEARCH_MODEL` | Server | No | Model used with Google Search for video suggestions; defaults to `gemini-2.5-flash-lite` |
 | `NEXT_PUBLIC_FIREBASE_API_KEY` | Browser | Yes | Firebase web API key (public by design; protect data with Firebase rules) |
 
@@ -495,7 +496,17 @@ All endpoints return JSON. Errors are `{ "error": "<message>" }` with status `40
 }
 ```
 
-### `GET /api/videos?q=<query>`
+### `GET /api/models`
+
+Lists the Gemini text models the server's key can use (cached for an hour); feeds the
+**Model** picker. Every AI endpoint accepts an optional `model` (`"auto"` by default): Auto
+tries several models with a 20-second limit each, a specific model gets one 50-second try.
+
+```jsonc
+{ "models": [ { "id": "gemini-2.5-flash-lite", "label": "Gemini 2.5 Flash-Lite" } ] }
+```
+
+### `GET /api/videos?q=<query>&model=<id|auto>`
 
 ```jsonc
 {

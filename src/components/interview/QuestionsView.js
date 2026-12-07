@@ -8,6 +8,8 @@ import Markdown from "@/components/ui/Markdown";
 import { btn, DIFF_STYLES, LINES, Spinner } from "@/components/ui/primitives";
 import ErrorPanel from "@/components/ui/ErrorPanel";
 import { apiFetch } from "@/lib/api";
+import { useModel } from "@/lib/model";
+import ModelPicker from "@/components/ui/ModelPicker";
 import CourseIcon from "@/components/ui/CourseIcon";
 import { updateJSON, useMounted, useStored } from "@/lib/store";
 
@@ -108,6 +110,7 @@ export default function QuestionsView({ category }) {
   const [search, setSearch] = useState("");
   const [openId, setOpenId] = useState(null);
   const [state, setState] = useState({ loading: false, error: null });
+  const [model] = useModel();
 
   const generate = async () => {
     setState({ loading: true, error: null });
@@ -117,6 +120,7 @@ export default function QuestionsView({ category }) {
         timeoutMs: 75_000,
         body: {
           category: category.slug,
+          model,
           topic: topic || undefined,
           difficulty: difficulty === "any" ? undefined : difficulty,
           count: 3,
@@ -205,6 +209,7 @@ export default function QuestionsView({ category }) {
           </div>
 
           <div className="mt-6">
+            {mounted && email && <ModelPicker compact className="mb-3" id="model-picker-questions" />}
             {authLoading || !mounted ? null : email ? (
               <button type="button" onClick={generate} disabled={state.loading} className={`${btn.primary} w-full`}>
                 {state.loading ? <Spinner /> : <Plus size={16} />}

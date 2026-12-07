@@ -1,7 +1,23 @@
 import "server-only";
 import { GoogleGenAI } from "@google/genai";
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
+// "auto" tries these in order and moves on when one is busy, slow or missing.
+// GEMINI_MODEL (if set) goes first.
+const AUTO_CHAIN = [
+  ...(process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : []),
+  "gemini-2.5-flash-lite",
+  "gemini-flash-lite-latest",
+  "gemini-3-flash-preview",
+].filter((m, i, a) => a.indexOf(m) === i);
+
+/** Accept "auto" or a plausible Gemini model id from the client; anything else means auto. */
+export function pickModel(value) {
+  const v = String(value || "").trim().replace(/^models\//, "");
+  return /^gemini-[a-z0-9.\-]{1,60}$/.test(v) ? v : "auto";
+}
+
+// Errors worth retrying on another model (not key or input problems).
+const RETRY_ON = new Set(["unavailable", "timeout", "model_not_found", "rate_limit", "quota", "quota_daily", "permission", "empty", "bad_format"]);
 // Google Search grounding has a free quota on fewer models; keep it separate.
 export const SEARCH_MODEL = process.env.GEMINI_SEARCH_MODEL || "gemini-2.5-flash-lite";
 
@@ -29,7 +45,8 @@ function explain(err) {
   const status = Number(err?.status) || 0;
   const raw = String(err?.message || "");
   if (err?.name === "TimeoutError") {
-    return new AIError("The AI took too long to answer (over 50 seconds). Try again in a moment.", 504, "timeout");
+    const secs = Math.round((err.after || TIMEOUT_MS) / 1000);
+    return new AIError(`The AI took too long to answer (over ${secs} seconds). Try again in a moment.`, 504, "timeout");
   }
   if (status === 429 || /RESOURCE_EXHAUSTED/.test(raw)) {
     if (/PerDay|per day|daily/i.test(raw)) {
@@ -55,7 +72,7 @@ function explain(err) {
     return new AIError("This Gemini API key isn't allowed to use the model (permission denied).", 502, "permission");
   }
   if (status === 404 || /NOT_FOUND/.test(raw)) {
-    return new AIError("The configured Gemini model isn't available for this key. Check GEMINI_MODEL.", 502, "model_not_found");
+    return new AIError("This Gemini model isn't available for your key.", 502, "model_not_found");
   }
   if (status === 503 || status === 500 || /UNAVAILABLE|overloaded/i.test(raw)) {
     return new AIError("Gemini is overloaded or down right now. Try again in a few minutes.", 503, "unavailable");
@@ -79,16 +96,39 @@ export async function generate({
   json = false,
   search = false,
   model,
+  detailed = false,
   temperature = 0.7,
   maxOutputTokens = 4096,
 }) {
   const ai = getClient();
   if (!ai) throw new AIError("The AI service isn't configured (GEMINI_API_KEY is missing).", 503, "not_configured");
 
+  const requested = pickModel(model);
+  const chain = search ? [requested === "auto" ? SEARCH_MODEL : requested] : requested === "auto" ? AUTO_CHAIN : [requested];
+  const perTry = chain.length > 1 ? 20_000 : TIMEOUT_MS;
+
+  let lastError;
+  for (const id of chain) {
+    try {
+      const data = await callOnce(ai, id, { prompt, system, schema, json, search, temperature, maxOutputTokens }, perTry);
+      return detailed ? { data, model: id } : data;
+    } catch (err) {
+      lastError = err instanceof AIError ? err : explain(err);
+      if (chain.length === 1 || !RETRY_ON.has(lastError.code)) break;
+      console.warn(`[gemini] ${id} failed (${lastError.code}), trying the next model`);
+    }
+  }
+  if (chain.length === 1 && requested !== "auto") {
+    lastError.message = `${requested}: ${lastError.message} You can pick another model or choose Auto.`;
+  }
+  throw lastError;
+}
+
+async function callOnce(ai, model, { prompt, system, schema, json, search, temperature, maxOutputTokens }, timeoutMs) {
   let response;
   try {
     const call = ai.models.generateContent({
-      model: model || (search ? SEARCH_MODEL : MODEL),
+      model,
       contents: prompt,
       config: {
         systemInstruction: system,
@@ -103,8 +143,9 @@ export async function generate({
       timer = setTimeout(() => {
         const e = new Error("timeout");
         e.name = "TimeoutError";
+        e.after = timeoutMs;
         reject(e);
-      }, TIMEOUT_MS);
+      }, timeoutMs);
     });
     try {
       response = await Promise.race([call, timeout]);
@@ -112,7 +153,7 @@ export async function generate({
       clearTimeout(timer);
     }
   } catch (err) {
-    console.error("[gemini]", err?.status, err?.name, String(err?.message).slice(0, 300));
+    console.error("[gemini]", model, err?.status, err?.name, String(err?.message).slice(0, 300));
     throw explain(err);
   }
 

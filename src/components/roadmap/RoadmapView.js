@@ -10,6 +10,8 @@ import { useMounted } from "@/lib/store";
 import { btn, LineBadge, LINES, Spinner } from "@/components/ui/primitives";
 import ErrorPanel from "@/components/ui/ErrorPanel";
 import { apiFetch } from "@/lib/api";
+import { useModel } from "@/lib/model";
+import ModelPicker from "@/components/ui/ModelPicker";
 import { IconTile } from "@/components/ui/CourseIcon";
 import TransitLine, { buildLevels } from "./TransitLine";
 import StationBoard from "./StationBoard";
@@ -24,7 +26,7 @@ function totalWeeks(modules) {
   return Math.round(n);
 }
 
-function LoadingRoute({ name }) {
+function LoadingRoute({ name, model }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -36,7 +38,9 @@ function LoadingRoute({ name }) {
       <h1 className="title-display text-[40px] md:text-[52px] mt-2">{name}</h1>
       <p className="mt-3 flex items-center gap-2 text-ink-2">
         <Spinner /> Planning stations, order and topics. This usually takes 10–20 seconds.
-        <span className="font-mono text-[12px] text-ink-3">{seconds}s</span>
+        <span className="font-mono text-[12px] text-ink-3">
+          {seconds}s · {model === "auto" ? "auto model" : model}
+        </span>
       </p>
       {seconds >= 25 && (
         <p className="mt-2 text-[14px] text-ochre">
@@ -63,6 +67,7 @@ export default function RoadmapView() {
   const roadmaps = useRoadmaps();
   const roadmap = roadmaps[course.key];
   const progress = useProgress();
+  const [model] = useModel();
 
   const [request, setRequest] = useState({ key: null, loading: false, error: null });
   const [selection, setSelection] = useState({ key: null, moduleId: null, topic: null });
@@ -72,7 +77,7 @@ export default function RoadmapView() {
   const generate = useCallback(async () => {
     setRequest({ key: course.key, loading: true, error: null });
     try {
-      const data = await apiFetch("/api/roadmap", { method: "POST", body: { course: course.name }, timeoutMs: 70_000 });
+      const data = await apiFetch("/api/roadmap", { method: "POST", body: { course: course.name, model }, timeoutMs: 75_000 });
       if (!Array.isArray(data?.modules) || !data.modules.length) {
         throw Object.assign(new Error("The AI answered, but without any stations. Try again."), { code: "empty" });
       }
@@ -82,7 +87,7 @@ export default function RoadmapView() {
     } catch (err) {
       setRequest({ key: course.key, loading: false, error: { message: err.message, code: err.code } });
     }
-  }, [course]);
+  }, [course, model]);
 
   // Build the roadmap the first time someone opens a course with no saved route.
   useEffect(() => {
@@ -108,7 +113,7 @@ export default function RoadmapView() {
     return (
       <>
         <title>{`${course.name} roadmap · CareerGuide`}</title>
-        <LoadingRoute name={course.name} />
+        <LoadingRoute name={course.name} model={model} />
       </>
     );
   }
@@ -119,8 +124,12 @@ export default function RoadmapView() {
         <title>{`${course.name} roadmap · CareerGuide`}</title>
         <p className="label-mono">Roadmap</p>
         <h1 className="title-display text-[40px] mt-2">{course.name}</h1>
-        <div className="mt-6 max-w-2xl">
+        <div className="mt-6 max-w-2xl space-y-3">
           <ErrorPanel error={error} onRetry={generate} retrying={busy} />
+          <div className="rounded-card border border-rule bg-card px-4 py-3">
+            <p className="text-[13.5px] text-ink-2 mb-2">Want to try a different Gemini model? Pick one, then press Try again.</p>
+            <ModelPicker id="model-picker-error" />
+          </div>
         </div>
         <Link href="/" className={`${btn.ghost} mt-6 -ml-2.5`}>
           <ArrowLeft size={16} /> Back to the course index
@@ -161,6 +170,7 @@ export default function RoadmapView() {
             )}
             <p className="label-mono">
               {course.section} · {modules.length} stations{weeks ? ` · about ${weeks} weeks` : ""}
+              {roadmap.model ? ` · made with ${roadmap.model}` : ""}
             </p>
           </div>
           <div className="mt-4 grid gap-6 md:grid-cols-[minmax(0,1fr)_320px] md:items-end">
@@ -191,10 +201,13 @@ export default function RoadmapView() {
                   to save which stations you&apos;ve finished.
                 </p>
               )}
-              <button type="button" onClick={generate} disabled={busy} className={`${btn.ghost} mt-3 -ml-2.5`}>
-                {busy ? <Spinner size={14} /> : <RefreshCw size={14} />}
-                {busy ? "Redrawing the route…" : "Redraw this route"}
-              </button>
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <button type="button" onClick={generate} disabled={busy} className={`${btn.ghost} -ml-2.5`}>
+                  {busy ? <Spinner size={14} /> : <RefreshCw size={14} />}
+                  {busy ? "Redrawing the route…" : "Redraw this route"}
+                </button>
+                <ModelPicker compact id="model-picker-redraw" />
+              </div>
             </div>
           </div>
           {error && (

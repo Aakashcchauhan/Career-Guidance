@@ -6,6 +6,7 @@ import Markdown from "@/components/ui/Markdown";
 import { btn, LEVEL_STYLES, Spinner } from "@/components/ui/primitives";
 import ErrorPanel from "@/components/ui/ErrorPanel";
 import { apiFetch } from "@/lib/api";
+import { useModel } from "@/lib/model";
 
 // Results survive navigation within the session.
 const notesCache = new Map();
@@ -41,9 +42,10 @@ function useRemote(cacheKey, cache, loader) {
 }
 
 function Notes({ courseTitle, module, topic }) {
-  const key = `${courseTitle}|${module.id}|${module.title}|${topic || ""}`;
+  const [model] = useModel();
+  const key = `${model}|${courseTitle}|${module.id}|${module.title}|${topic || ""}`;
   const { value, error, loading, retry } = useRemote(key, notesCache, () =>
-    apiFetch("/api/notes", { method: "POST", body: { course: courseTitle, module, topic }, timeoutMs: 60_000 }).then((d) => d.markdown)
+    apiFetch("/api/notes", { method: "POST", body: { course: courseTitle, module, topic, model }, timeoutMs: 75_000 }).then((d) => d.markdown)
   );
 
   if (error) {
@@ -117,8 +119,9 @@ function VideoDialog({ video, onClose }) {
 
 function Videos({ query }) {
   const [playing, setPlaying] = useState(null);
-  const { value, error, loading, retry } = useRemote(query, videoCache, async () => {
-    const data = await apiFetch(`/api/videos?q=${encodeURIComponent(query)}`, { timeoutMs: 60_000 });
+  const [model] = useModel();
+  const { value, error, loading, retry } = useRemote(`${model}|${query}`, videoCache, async () => {
+    const data = await apiFetch(`/api/videos?q=${encodeURIComponent(query)}&model=${encodeURIComponent(model)}`, { timeoutMs: 75_000 });
     return data.videos || [];
   });
 

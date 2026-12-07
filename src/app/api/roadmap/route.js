@@ -56,7 +56,9 @@ export async function POST(request) {
     const course = clean(body.course, 80);
     if (course.length < 1) return Response.json({ error: "Enter a course or skill name." }, { status: 400 });
 
-    const raw = await generate({
+    const { data: raw, model } = await generate({
+      model: body.model,
+      detailed: true,
       system:
         "You are a senior engineer and teacher who designs practical, honest learning roadmaps. Keep titles short and concrete.",
       prompt: `Design a learning roadmap for "${course}", from complete beginner to job-ready.
@@ -73,7 +75,7 @@ Rules:
     const roadmap = normalise(raw);
     if (!roadmap.modules.length) return Response.json({ error: "The AI didn't return any modules. Try again." }, { status: 502 });
     if (!roadmap.title) roadmap.title = course;
-    return Response.json(roadmap);
+    return Response.json({ ...roadmap, model });
   } catch (err) {
     return errorResponse(err);
   }

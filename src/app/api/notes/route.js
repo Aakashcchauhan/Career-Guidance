@@ -35,13 +35,15 @@ Write a module briefing in markdown with these sections (## headings):
 ## Where to go deeper — 3–4 well-known free resources (official docs, well-known books or courses). Only name resources you are confident exist; no made-up links.
 Keep it under 550 words. No intro or outro sentences.`;
 
-    const markdown = await generate({
+    const { data: markdown, model } = await generate({
+      model: body.model,
+      detailed: true,
       system: "You are a clear, practical tutor. You write tight, skimmable study notes in markdown.",
       prompt,
       temperature: 0.5,
     });
 
-    return Response.json({ markdown });
+    return Response.json({ markdown, model });
   } catch (err) {
     return errorResponse(err);
   }

@@ -50,7 +50,9 @@ Questions should be the kind real companies ask — specific, not trivia.
 Answers: explain the approach first, then code if relevant, then complexity or trade-offs.
 ${avoid.length ? `Don't repeat these existing questions: ${avoid.join(" | ")}` : ""}`;
 
-    const raw = await generate({
+    const { data: raw, model } = await generate({
+      model: body.model,
+      detailed: true,
       system: "You are an experienced technical interviewer. You write realistic questions and correct, well-explained model answers.",
       prompt,
       schema: SCHEMA,
@@ -71,7 +73,7 @@ ${avoid.length ? `Don't repeat these existing questions: ${avoid.join(" | ")}` :
       .filter((q) => q.title && q.answer);
 
     if (!questions.length) return Response.json({ error: "The AI didn't return any questions. Try again." }, { status: 502 });
-    return Response.json({ questions });
+    return Response.json({ questions, model });
   } catch (err) {
     return errorResponse(err);
   }
