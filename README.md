@@ -312,14 +312,14 @@ git push -u origin feat/short-description
 
 The app is built for [Vercel](https://vercel.com).
 
-1. Import the GitHub repository in Vercel. Leave **Root Directory** empty and set
-   **Framework Preset** to **Next.js** (build and output settings on their defaults).
+1. Import the GitHub repository in Vercel. Leave **Root Directory** empty. `vercel.json`
+   pins the framework to Next.js, so an old *Vite* preset on the project can't break the build.
 2. Add the variables from [Environment variables](#environment-variables) for Production and Preview.
 3. In Firebase → Authentication → Settings → **Authorized domains**, add your Vercel domain(s).
 4. Deploy. Every pull request gets a preview URL; pushing to the production branch (`master`)
    deploys production.
 
-The repository keeps `master` (GitHub's default branch) and `main` identical.
+Work happens on a single branch, `master` (GitHub's default), which is also Vercel's production branch.
 
 ---
 
